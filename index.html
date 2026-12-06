@@ -134,15 +134,18 @@ function drawChart(rows) {
   const maxL = Math.max(1, ...rows.map((r) => Math.max(r.users, r.new_users)));
   const maxR = Math.max(1, ...rows.map((r) => r.cum));
   const niceMax = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p) * p; };
-  const L = niceMax(maxL), R = niceMax(maxR);
+  // 目盛りは整数で4本まで(小さい数で同じ数字が並ばないように)。
+  const nT = Math.min(4, Math.max(niceMax(maxL), niceMax(maxR)) >= 4 ? 4 : Math.max(niceMax(maxL), niceMax(maxR)));
+  const up = (v) => Math.ceil(niceMax(v) / nT) * nT;
+  const L = up(maxL), R = up(maxR);
   const step = iw / rows.length, bw = Math.max(1, step * 0.35);
   const x = (i) => m.l + i * step + step / 2;
   const yl = (v) => m.t + ih - (v / L) * ih, yr = (v) => m.t + ih - (v / R) * ih;
-  for (let k = 0; k <= 4; k++) {
-    const y = m.t + ih - (k / 4) * ih;
+  for (let k = 0; k <= nT; k++) {
+    const y = m.t + ih - (k / nT) * ih;
     el('line', { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: 'var(--line)' }, svg);
-    const tl = el('text', { x: m.l - 6, y: y + 4, 'text-anchor': 'end' }, svg); tl.textContent = Math.round(L * k / 4);
-    const tr = el('text', { x: W - m.r + 6, y: y + 4 }, svg); tr.textContent = Math.round(R * k / 4);
+    const tl = el('text', { x: m.l - 6, y: y + 4, 'text-anchor': 'end' }, svg); tl.textContent = L * k / nT;
+    const tr = el('text', { x: W - m.r + 6, y: y + 4 }, svg); tr.textContent = R * k / nT;
   }
   const every = Math.ceil(rows.length / Math.max(2, Math.floor(iw / 48)));
   rows.forEach((r, i) => {
