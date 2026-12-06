@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>にちはぶ 利用者の増減</title>
+<style>
+:root { --bg:#f6f8fb; --panel:#fff; --fg:#14213d; --muted:#6b7280; --line:#e5e7eb; --c1:#208AEF; --c2:#EF841F; --c3:#0B579D; --ok:#0f9d58; --bad:#d93025; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --panel:#181b22; --fg:#e8eaf0; --muted:#9aa0ab; --line:#2a2f3a; --c1:#7EBCF6; --c2:#F4AB66; --c3:#208AEF; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+.lead { color: var(--muted); margin: 0 0 20px; }
+.tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+.lbl { font-size:13px; color:var(--muted); }
+.big { font-size:34px; font-weight:600; font-variant-numeric: tabular-nums; margin-top:4px; }
+.chg { font-size:13px; color:var(--muted); font-variant-numeric: tabular-nums; }
+h2 { font-size:16px; margin:0 0 10px; }
+.legend { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:var(--muted); margin-bottom:6px; }
+.sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:middle; }
+.chart { position:relative; min-height:260px; }
+.chart text { fill: var(--muted); font-size: 12px; }
+.tip { position:absolute; pointer-events:none; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:12px; white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,.12); }
+.range { display:flex; gap:6px; margin-bottom:8px; }
+.range button { border:1px solid var(--line); background:var(--panel); color:var(--fg); border-radius:999px; padding:4px 12px; font-size:13px; cursor:pointer; }
+.range button.on { background:var(--c1); border-color:var(--c1); color:#fff; }
+.two { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap:12px; margin-top:12px; }
+table { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+th { font-size:12px; color:var(--muted); font-weight:500; }
+.n { text-align:right; }
+.note { font-size:12px; color:var(--muted); margin-top:20px; line-height:1.7; }
+.err { color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>にちはぶ 利用者の増減</h1>
+  <p class="lead" id="lead">読み込み中…</p>
+
+  <div class="tiles">
+    <div class="card"><div class="lbl">累計の利用者(端末)</div><div class="big" id="total">—</div><div class="chg" id="totalSub">&nbsp;</div></div>
+    <div class="card"><div class="lbl">今日開いた人</div><div class="big" id="today">—</div><div class="chg" id="todaySub">&nbsp;</div></div>
+    <div class="card"><div class="lbl">直近7日の1日あたり利用者</div><div class="big" id="avg7">—</div><div class="chg" id="avg7Sub">&nbsp;</div></div>
+    <div class="card"><div class="lbl">今日の新しい利用者</div><div class="big" id="newToday">—</div><div class="chg" id="newSub">&nbsp;</div></div>
+  </div>
+
+  <div class="card">
+    <h2>日ごとの利用者</h2>
+    <div class="range" id="range"><button data-d="14">2週間</button><button data-d="30" class="on">30日</button><button data-d="90">90日</button><button data-d="0">全部</button></div>
+    <div class="legend"><span><span class="sw" style="background:var(--c1)"></span>その日に開いた人</span><span><span class="sw" style="background:var(--c2)"></span>新しい利用者</span><span><span class="sw" style="background:var(--c3)"></span>累計(右の目盛り)</span></div>
+    <div class="chart" id="chart"></div>
+  </div>
+
+  <div class="two">
+    <div class="card"><h2>学部ごとの累計</h2><table><thead><tr><th>学部</th><th class="n">iPhone</th><th class="n">Android</th><th class="n">合計</th></tr></thead><tbody id="fac"></tbody></table></div>
+    <div class="card"><h2>タブごと(今日)</h2><table><thead><tr><th>タブ</th><th class="n">開いた人</th><th class="n">回数</th></tr></thead><tbody id="tabs"></tbody></table></div>
+  </div>
+
+  <p class="note">開くたびに最新の数字を読み込みます(<span id="at">—</span> 時点)。日付は日本時間です。<br>
+  スマホごとのランダムな識別子で数えているので、1人が2台で使うと2と数えます。アプリのデータを削除した人は新しい利用者として数え直されます。2026/12/7 の公開前に開いたテスト端末も含みます。<br>
+  名前・学籍番号・課題・時間割などは集めていません。ここに出るのは人数の合計だけです。</p>
+</main>
+<script>
+const URL_ = 'https://vgttxnbvepcuceolvoym.supabase.co/rest/v1/rpc/hub_usage_stats';
+const KEY = 'sb_publishable_hR_P83GLq6mwXnOgVH5RWA_GG9iVRiN';
+const FAC = {"law":"法学部","chs":"文理学部","eco":"経済学部","bus":"商学部","art":"芸術学部","ir":"国際関係学部","crm":"危機管理学部","sps":"スポーツ科学部","cst":"理工学部","cit":"生産工学部","ce":"工学部","med":"医学部","dent":"歯学部","mascat":"松戸歯学部","brs":"生物資源科学部","pha":"薬学部"};
+const TAB = { home:'ホーム', portal:'授業システム', classroom:'Classroom', timetable:'時間割', other:'その他' };
+const $ = (id) => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const jstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const md = (s) => `${+s.slice(5, 7)}/${+s.slice(8, 10)}`;
+const signed = (v) => (v > 0 ? '+' : '') + v;
+const setChg = (id, v, label) => { const e = $(id); e.textContent = `${label} ${signed(v)}`; e.style.color = v > 0 ? 'var(--ok)' : v < 0 ? 'var(--bad)' : ''; };
+let DATA = null, RANGE = 30;
+
+async function load() {
+  try {
+    const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: `Bearer ${KEY}` }, body: JSON.stringify({ p_app: 'nichidai' }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    DATA = await r.json();
+    if (!DATA) throw new Error('empty');
+    render();
+  } catch (e) {
+    $('lead').innerHTML = '<span class="err">数字を読み込めませんでした。少し時間をおいて開き直してください。</span>';
+  }
+}
+
+function series() {
+  // 記録のない日も 0 で埋める(グラフが日をとばさないように)。
+  const byDay = new Map(DATA.daily.map((r) => [r.day, r]));
+  const first = DATA.daily.length ? DATA.daily[0].day : jstToday();
+  const today = jstToday();
+  const out = []; let cum = 0;
+  for (let d = first; d <= today; d = addDays(d, 1)) {
+    const r = byDay.get(d) || { users: 0, new_users: 0, opens: 0 };
+    cum += +r.new_users;
+    out.push({ day: d, users: +r.users, new_users: +r.new_users, cum });
+  }
+  return out;
+}
+
+function render() {
+  const s = series();
+  const today = s[s.length - 1], yest = s[s.length - 2] || { users: 0, new_users: 0, cum: 0 };
+  const total = +DATA.total;
+  const last7 = s.slice(-7), prev7 = s.slice(-14, -7);
+  const avg = (a) => a.length ? a.reduce((x, r) => x + r.users, 0) / a.length : 0;
+  const weekNew = last7.reduce((x, r) => x + r.new_users, 0);
+  $('total').textContent = total.toLocaleString();
+  $('totalSub').textContent = `この7日で +${weekNew}`;
+  $('today').textContent = today.users;
+  setChg('todaySub', today.users - yest.users, '前日比');
+  $('avg7').textContent = avg(last7).toFixed(1);
+  if (prev7.length) setChg('avg7Sub', +(avg(last7) - avg(prev7)).toFixed(1), '前の7日比'); else $('avg7Sub').textContent = '前の7日はまだありません';
+  $('newToday').textContent = today.new_users;
+  setChg('newSub', today.new_users - yest.new_users, '前日比');
+  $('lead').textContent = `累計 ${total} 台。今日(${md(today.day)})開いたのは ${today.users} 台、この7日で ${weekNew} 台増えました。`;
+  $('at').textContent = new Date(DATA.at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
+  drawChart(RANGE ? s.slice(-RANGE) : s);
+  drawFac(); drawTabs(today.day);
+}
+
+function drawChart(rows) {
+  const box = $('chart'); box.replaceChildren();
+  const W = box.clientWidth || 600, H = 260, m = { t: 12, r: 36, b: 26, l: 30 };
+  const svg = el('svg', { width: W, height: H, role: 'img', 'aria-label': '日ごとの利用者の推移' }, box);
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const maxL = Math.max(1, ...rows.map((r) => Math.max(r.users, r.new_users)));
+  const maxR = Math.max(1, ...rows.map((r) => r.cum));
+  const niceMax = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p) * p; };
+  const L = niceMax(maxL), R = niceMax(maxR);
+  const step = iw / rows.length, bw = Math.max(1, step * 0.35);
+  const x = (i) => m.l + i * step + step / 2;
+  const yl = (v) => m.t + ih - (v / L) * ih, yr = (v) => m.t + ih - (v / R) * ih;
+  for (let k = 0; k <= 4; k++) {
+    const y = m.t + ih - (k / 4) * ih;
+    el('line', { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: 'var(--line)' }, svg);
+    const tl = el('text', { x: m.l - 6, y: y + 4, 'text-anchor': 'end' }, svg); tl.textContent = Math.round(L * k / 4);
+    const tr = el('text', { x: W - m.r + 6, y: y + 4 }, svg); tr.textContent = Math.round(R * k / 4);
+  }
+  const every = Math.ceil(rows.length / Math.max(2, Math.floor(iw / 48)));
+  rows.forEach((r, i) => {
+    el('rect', { x: x(i) - bw, y: yl(r.users), width: bw, height: m.t + ih - yl(r.users), fill: 'var(--c1)', rx: 1 }, svg);
+    el('rect', { x: x(i), y: yl(r.new_users), width: bw, height: m.t + ih - yl(r.new_users), fill: 'var(--c2)', rx: 1 }, svg);
+    if (i % every === 0 || i === rows.length - 1) { const t = el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg); t.textContent = md(r.day); }
+  });
+  el('path', { d: rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)},${yr(r.cum)}`).join(''), fill: 'none', stroke: 'var(--c3)', 'stroke-width': 2 }, svg);
+  rows.forEach((r, i) => el('circle', { cx: x(i), cy: yr(r.cum), r: rows.length > 40 ? 1.5 : 3, fill: 'var(--c3)' }, svg));
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; box.appendChild(tip);
+  const hit = el('rect', { x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent' }, svg);
+  const show = (ev) => {
+    const rect = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(rows.length - 1, Math.floor((ev.clientX - rect.left - m.l) / step)));
+    const r = rows[i];
+    tip.textContent = `${md(r.day)}  開いた人 ${r.users} / 新しい ${r.new_users} / 累計 ${r.cum}`;
+    tip.hidden = false;
+    tip.style.left = Math.max(0, Math.min(x(i) + 10, W - tip.offsetWidth)) + 'px'; tip.style.top = '0px';
+  };
+  hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show);
+  hit.addEventListener('pointerleave', () => { tip.hidden = true; });
+}
+
+function drawFac() {
+  const agg = {};
+  for (const r of DATA.faculty) {
+    const k = r.faculty ? (FAC[r.faculty] || r.faculty) : '学部未選択';
+    agg[k] ??= { ios: 0, android: 0, all: 0 };
+    if (r.platform === 'ios' || r.platform === 'android') agg[k][r.platform] += +r.users;
+    agg[k].all += +r.users;
+  }
+  const tb = $('fac'); tb.replaceChildren();
+  Object.entries(agg).sort((a, b) => b[1].all - a[1].all).forEach(([k, v]) => {
+    const tr = tb.insertRow();
+    tr.insertCell().textContent = k;
+    for (const n of [v.ios, v.android, v.all]) { const c = tr.insertCell(); c.className = 'n'; c.textContent = n; }
+  });
+}
+
+function drawTabs(day) {
+  const tb = $('tabs'); tb.replaceChildren();
+  const rows = DATA.tabs.filter((r) => r.day === day).sort((a, b) => b.opens - a.opens);
+  if (!rows.length) { const c = tb.insertRow().insertCell(); c.colSpan = 3; c.textContent = '今日はまだありません'; c.style.color = 'var(--muted)'; return; }
+  rows.forEach((r) => {
+    const tr = tb.insertRow();
+    tr.insertCell().textContent = TAB[r.tab] || r.tab;
+    for (const n of [r.users, r.opens]) { const c = tr.insertCell(); c.className = 'n'; c.textContent = n; }
+  });
+}
+
+$('range').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  RANGE = +b.dataset.d;
+  document.querySelectorAll('#range button').forEach((x) => x.classList.toggle('on', x === b));
+  if (DATA) render();
+});
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => DATA && render(), 150); });
+load();
+</script>
+</body>
+</html>
